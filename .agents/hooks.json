@@ -1,0 +1,30 @@
+{
+  "safety-gate": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "scripts\\run_py.cmd scripts\\pre_tool_guard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "post-edit-check": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "scripts\\run_py.cmd scripts\\post_tool_check.py",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

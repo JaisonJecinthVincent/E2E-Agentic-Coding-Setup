@@ -1,0 +1,8 @@
+# Protected paths requiring CODEOWNERS review
+/AGENTS.md                  @owner
+/.agents/                   @owner
+/.github/workflows/         @owner
+/db/migrations/             @owner
+/docs/security/             @owner
+/tests/                     @owner
+# Add critical project-specific directories below (e.g., /src/auth/ @owner)

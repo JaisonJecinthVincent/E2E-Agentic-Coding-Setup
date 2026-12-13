@@ -1,0 +1,41 @@
+# Secrets & Local Env
+.env
+.env.*
+!.env.example
+
+# Node / JS / TS
+node_modules/
+dist/
+build/
+.next/
+coverage/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Go
+/bin/
+*.exe
+*.test
+*.out
+coverage.txt
+
+# Rust & JVM
+/target/
+*.class
+.gradle/
+
+# Raw Security Artifacts (Tier 2 — never commit raw exploits/logs)
+*.sarif.raw.json
+*.pcap
+*.dump
+artifacts/
+
+# OS & Editors
+.DS_Store
+Thumbs.db

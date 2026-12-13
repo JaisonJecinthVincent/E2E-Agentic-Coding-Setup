@@ -1,0 +1,10 @@
+# <type>(<scope>): <short imperative summary (<=72 chars)>
+# Types: feat | fix | test | refactor | chore | docs | ci | build | perf
+#
+# Why this change is needed and what behavior/invariant changed:
+# - ...
+#
+# Spec: docs/specs/<change-id>/spec.md
+# Slice: slice-XX
+# Vuln-Id: VULN-YYYY-NNNN
+# Evidence-Ref: <Tier-2 URI / SHA-256>

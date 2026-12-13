@@ -1,0 +1,146 @@
+name: CI & Security Gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  security-and-governance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify security ledger & unexpired waivers
+        run: |
+          python3 - <<'EOF'
+          import datetime, json, pathlib, sys
+          for p in ["docs/security/findings-ledger.json", "docs/security/baseline.json", "docs/security/waivers.json"]:
+              json.loads(pathlib.Path(p).read_text())
+              print(f"Validated {p}")
+          waivers = json.loads(pathlib.Path("docs/security/waivers.json").read_text()).get("waivers", [])
+          today = datetime.date.today().isoformat()
+          expired = [w for w in waivers if w.get("expires_at", "9999-12-31") < today]
+          if expired:
+              print("Expired security waivers found:", expired)
+              sys.exit(1)
+          EOF
+
+      - name: Gitleaks Secret Scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Semgrep SAST (SARIF)
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: auto
+          generateSarif: "1"
+        continue-on-error: false
+
+      - name: Upload Semgrep SARIF to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: semgrep.sarif
+
+  go-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for Go modules
+        id: detect
+        run: |
+          if [ -n "$(find . -name go.mod -print -quit)" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-go@v5
+        if: steps.detect.outputs.found == 'true'
+        with:
+          go-version: "1.23"
+      - name: Run Go checks when Go modules exist
+        if: steps.detect.outputs.found == 'true'
+        run: |
+          for mod in $(find . -name go.mod); do
+            dir=$(dirname "$mod")
+            (cd "$dir" && go vet ./... && go test -race -v ./...)
+          done
+
+  python-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for Python project
+        id: detect
+        run: |
+          if [ -f pyproject.toml ] || [ -f requirements.txt ] || [ -f setup.py ] || [ -f pytest.ini ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.detect.outputs.found == 'true'
+        with:
+          python-version: "3.12"
+      - name: Run Python checks when Python project exists
+        if: steps.detect.outputs.found == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          if [ -f pyproject.toml ] || [ -f setup.py ]; then pip install -e . || true; fi
+          pip install pytest hypothesis ruff
+          ruff check .
+          pytest -v || [ $? -eq 5 ]
+
+  node-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for Node.js project
+        id: detect
+        run: |
+          if [ -f package.json ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.detect.outputs.found == 'true'
+        with:
+          node-version: "22"
+      - name: Run Node.js checks when package.json exists
+        if: steps.detect.outputs.found == 'true'
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm run lint --if-present
+          npm test --if-present
+
+  rust-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for Rust project
+        id: detect
+        run: |
+          if [ -f Cargo.toml ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.detect.outputs.found == 'true'
+        with:
+          components: clippy
+      - name: Run Rust checks when Cargo.toml exists
+        if: steps.detect.outputs.found == 'true'
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          cargo test
