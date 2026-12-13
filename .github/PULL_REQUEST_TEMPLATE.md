@@ -1,15 +1,16 @@
 ## Summary
 - **Change Spec:** `docs/specs/<change-id>/spec.md`
 - **Vertical Slice:** `slice-XX` (`<= 300-400 LOC`)
+- **Slice Audit:** `docs/specs/<change-id>/audits/slice-XX.md`
 
 ## Verification Evidence (Phase 4)
+- [ ] Pre-slice & pre-step `/grill-me` alignment completed
 - [ ] Independent Red-Green TDD passing on `spec.md` `WHEN / THEN` scenarios
-- [ ] Property-based / mutation checks passing on critical modules
-- [ ] Fresh terminal output / runtime QA verified
+- [ ] Applicable property-based / mutation / runtime checks passing per slice audit
+- [ ] Fresh terminal output verified
 
 ## Security & Traceability (Phase 5)
-- [ ] `gitleaks` & `Semgrep` clean
-- [ ] Fresh-context security & code review completed
+- [ ] Applicable `gitleaks`, `Semgrep`, and fresh-context security & code review completed (or documented as N/A in slice audit)
 - [ ] Any vulnerability fix or waiver traced in `docs/security/findings-ledger.json`
 - **Trailers (if addressing a finding):**
   - `Vuln-Id: VULN-YYYY-NNNN`

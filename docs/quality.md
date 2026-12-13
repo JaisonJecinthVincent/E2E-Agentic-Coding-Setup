@@ -1,9 +1,9 @@
 # Quality & Verification Standards
 
-Enforces Phase 4 (5-Layer Verification Loop):
+Enforces Phase 4 (5-Layer Verification Loop & Selective Slice Audit):
 
 1. **Independent Spec-First Red-Green TDD:** Generate failing tests directly from `docs/specs/<change>/spec.md` `WHEN / THEN` scenarios *before* implementation (ideally in an isolated subagent), confirm expected failure, then implement until green.
-2. **Property-Based Testing:** Use property-based testing tools for your stack (e.g., `Hypothesis`, `fast-check`, `proptest`, `rapid`) to verify domain invariants, serialization round-trips, idempotency, and boundary conditions.
-3. **Targeted Mutation Testing:** Run mutation testing (e.g., `Stryker`, `mutmut`, `cargo-mutants`, `go-mutesting`) on critical business logic and eliminate surviving mutants.
-4. **Real Runtime / E2E QA:** Verify live stack health, logs, API contracts, background jobs, and UI flows via integration tests and browser/E2E automation (e.g., Playwright when applicable).
-5. **Evidence Stop Gate:** No slice in `tasks.md` may transition to `passes: true` without fresh passing command output.
+2. **Property-Based Testing (When Applicable):** Use property-based testing tools for your stack (e.g., `Hypothesis`, `fast-check`, `proptest`, `rapid`) when touching domain invariants, serialization round-trips, idempotency, arithmetic, or boundary conditions.
+3. **Targeted Mutation Testing (When Applicable):** Run mutation testing (e.g., `Stryker`, `mutmut`, `cargo-mutants`, `go-mutesting`) when changing critical business or security logic, and eliminate surviving mutants.
+4. **Real Runtime / E2E QA (When Applicable):** Verify live stack health, logs, API contracts, background jobs, and UI flows via integration tests and browser/E2E automation (e.g., Playwright) when runtime or UI behavior changes.
+5. **Selective Slice Audit & Evidence Stop Gate:** At the end of each slice, generate `docs/specs/<change>/audits/<slice-id>.md` invoking only the tools and skills necessary for that slice (recording skipped ones with `not applicable` reasons). No slice in `tasks.md` may transition to `passes: true` without a passing audit and fresh terminal output.

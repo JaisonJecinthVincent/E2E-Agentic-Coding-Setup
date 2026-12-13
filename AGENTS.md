@@ -6,6 +6,8 @@
 ## 1. Risk-Tiered Routing (Mandatory)
 - **Fast Lane (trivial bugfix/typo):** Write a 5-line acceptance checklist, follow TDD, verify, and stop.
 - **Spec Lane (new feature, schema migration, cross-module/cross-service change):** Never write production code until `docs/specs/<change>/proposal.md`, `spec.md` (`WHEN / THEN`), and `tasks.md` (atomic 100–300 LOC vertical slices) exist and pass critique.
+- **Per-Slice & Per-Step `/grill-me` Gate:** Run `/grill-me` before starting each slice and again before executing each step; expand steps, slices, stages, or phases in `tasks.md` based on answers.
+- **End-of-Slice Audit:** At the end of each slice, generate a slice audit (`docs/specs/<change>/audits/<slice-id>.md`), invoking only the tools and skills necessary for that slice's scope and risk.
 
 ## 2. Context & Delegation Rules
 - Keep this file under 150 lines; load domain details on demand via `.agents/skills/*/SKILL.md` and `docs/`.
