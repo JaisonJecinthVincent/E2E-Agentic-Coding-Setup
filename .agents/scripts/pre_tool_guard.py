@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-PreToolUse deterministic safety & governance guard for Antigravity (.agents/hooks.json).
-Reads hook JSON from stdin and emits protojson {"decision": "allow"|"deny"|"ask", "reason": ...}.
+PreToolUse deterministic safety & governance guard (.agents/hooks.json).
+Supports both `toolCall` (Antigravity) and `tool_name`/`tool_input` (generic hook) payloads.
+Reads hook JSON from stdin and emits {"decision": "allow"|"deny"|"ask", "reason": ...}.
 """
 
 import json
@@ -27,6 +28,10 @@ SUPPRESSION_RE = re.compile(r"(nosemgrep|gitleaks:allow|trivy:ignore)", re.IGNOR
 VULN_ID_RE = re.compile(r"VULN-\d{4}-\d{4}")
 
 
+CMD_TOOLS = {"run_command", "bash", "execute_command", "terminal"}
+FILE_TOOLS = {"write_file", "edit_file", "write", "edit", "multi_edit", "create_file"}
+
+
 def out(decision: str, reason: str = "") -> int:
     payload = {"decision": decision}
     if reason:
@@ -35,18 +40,25 @@ def out(decision: str, reason: str = "") -> int:
     return 0
 
 
+def extract_call(data: dict) -> tuple[str, dict]:
+    if isinstance(data.get("toolCall"), dict):
+        tc = data["toolCall"]
+        return str(tc.get("name") or "").lower(), tc.get("args") or {}
+    return str(data.get("tool_name") or data.get("name") or "").lower(), (
+        data.get("tool_input") or data.get("args") or {}
+    )
+
+
 def main() -> int:
     try:
         data = json.load(sys.stdin)
     except Exception:
         return out("allow")
 
-    tool_call = data.get("toolCall") or {}
-    name = tool_call.get("name", "")
-    args = tool_call.get("args") or {}
+    name, args = extract_call(data)
 
-    if name == "run_command":
-        cmd = str(args.get("CommandLine") or "")
+    if name in CMD_TOOLS:
+        cmd = str(args.get("CommandLine") or args.get("command") or args.get("cmd") or "")
         for pat in DESTRUCTIVE_PATTERNS:
             if re.search(pat, cmd):
                 return out("deny", f"Blocked destructive command matching `{pat}` per .agents/hooks.json")
@@ -62,8 +74,8 @@ def main() -> int:
                 )
         return out("allow")
 
-    if name in ("write_file", "edit_file"):
-        path = str(args.get("Path") or "")
+    if name in FILE_TOOLS:
+        path = str(args.get("Path") or args.get("file_path") or args.get("path") or "")
         norm_path = path.replace("/", "\\")
 
         # Block .env and .env.* writes (allow .env.example)
@@ -71,10 +83,13 @@ def main() -> int:
             return out("deny", "Blocked write to .env* secret file per .agents/hooks.json")
 
         # Check inline suppressions without a linked VULN-YYYY-NNNN ID
-        text_blobs = [str(args.get("Content") or ""), str(args.get("Replacement") or "")]
-        for edit in args.get("Edits") or []:
+        text_blobs = [
+            str(args.get("Content") or args.get("content") or ""),
+            str(args.get("Replacement") or args.get("new_string") or ""),
+        ]
+        for edit in args.get("Edits") or args.get("edits") or []:
             if isinstance(edit, dict):
-                text_blobs.append(str(edit.get("Replacement") or ""))
+                text_blobs.append(str(edit.get("Replacement") or edit.get("new_string") or ""))
         combined = "\n".join(text_blobs)
         if SUPPRESSION_RE.search(combined) and not VULN_ID_RE.search(combined):
             return out(

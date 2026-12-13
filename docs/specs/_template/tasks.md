@@ -1,8 +1,10 @@
 # Vertical Slices (`tasks.md`)
 
 > Each slice cuts end-to-end (schema/state + logic/API + tests) in ~100–300 LOC.
-> Run `/grill-me` before each slice and before each step; add steps, slices, stages, or phases based on responses.
-> Mark `"passes": true` only after generating `audits/<slice-id>.md` and passing the Evidence Stop Gate.
+> **WIP=1 rule:** Finish and close one slice (`"status": "done"`, `"passes": true`, audit, atomic commit) before starting the next.
+> If blocked by environment/tooling, transition `"status"` to `"blocked"` with `"blocked_reason"` and `"remaining_checks"`—never leave multiple slices dangling in `"in_progress"`.
+> Run an interactive clarification gate (e.g., `/grill-me`) before each slice and before each step; add steps, slices, stages, or phases based on responses.
+> Log gotchas in `docs/solutions/` and compact/reset context (e.g., `/compact` or a fresh session) every 2–3 slices.
 
 ```json
 {
@@ -14,6 +16,8 @@
       "status": "pending",
       "grilled": false,
       "passes": false,
+      "blocked_reason": "",
+      "remaining_checks": [],
       "spec_scenarios": ["Scenario 1"],
       "steps": [
         {
@@ -34,3 +38,5 @@
   ]
 }
 ```
+
+> Valid `status` values: `"pending"` | `"in_progress"` | `"blocked"` | `"done"`.

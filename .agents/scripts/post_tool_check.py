@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-PostToolUse fast syntax/format check for Antigravity (.agents/hooks.json).
-Outputs `{}` on stdout per Antigravity PostToolUse hook contract.
+PostToolUse fast syntax/format check (.agents/hooks.json).
+Supports both `toolCall` (Antigravity) and `tool_name`/`tool_input` (generic hook) payloads.
+Outputs `{}` on stdout per PostToolUse hook contract.
 """
 
 import json
@@ -11,6 +12,17 @@ import shutil
 import subprocess
 import sys
 
+FILE_TOOLS = {"write_file", "edit_file", "write", "edit", "multi_edit", "create_file"}
+
+
+def extract_call(data: dict) -> tuple[str, dict]:
+    if isinstance(data.get("toolCall"), dict):
+        tc = data["toolCall"]
+        return str(tc.get("name") or "").lower(), tc.get("args") or {}
+    return str(data.get("tool_name") or data.get("name") or "").lower(), (
+        data.get("tool_input") or data.get("args") or {}
+    )
+
 
 def main() -> int:
     try:
@@ -19,12 +31,10 @@ def main() -> int:
         sys.stdout.write("{}")
         return 0
 
-    tool_call = data.get("toolCall") or {}
-    name = tool_call.get("name", "")
-    args = tool_call.get("args") or {}
+    name, args = extract_call(data)
 
-    if name in ("write_file", "edit_file"):
-        path = str(args.get("Path") or "")
+    if name in FILE_TOOLS:
+        path = str(args.get("Path") or args.get("file_path") or args.get("path") or "")
         if path and os.path.isfile(path):
             lower = path.lower()
             if lower.endswith(".py"):

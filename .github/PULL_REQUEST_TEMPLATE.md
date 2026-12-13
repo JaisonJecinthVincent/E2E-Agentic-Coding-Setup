@@ -4,7 +4,7 @@
 - **Slice Audit:** `docs/specs/<change-id>/audits/slice-XX.md`
 
 ## Verification Evidence (Phase 4)
-- [ ] Pre-slice & pre-step `/grill-me` alignment completed
+- [ ] Pre-slice & pre-step clarification alignment completed
 - [ ] Independent Red-Green TDD passing on `spec.md` `WHEN / THEN` scenarios
 - [ ] Applicable property-based / mutation / runtime checks passing per slice audit
 - [ ] Fresh terminal output verified

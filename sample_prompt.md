@@ -82,5 +82,10 @@
 | **3. Domain Invariants** | `.agents/skills/domain-invariants/SKILL.md`, `spec.md` invariants, & property-based tests |
 | **4. Architecture & Trust Boundaries** | `docs/architecture.md` & Phase 5 security threat model |
 | **5. Failure Modes** | Red-Green TDD edge cases & `tests/security/` regression tests |
-| **6. Scope & Non-Goals** | Keeps `docs/specs/<change>/tasks.md` vertical slices small (100–300 LOC) before per-slice `/grill-me` step expansion |
-| **7. First Step** | Triggers Phase 1 `/grill-me` before specs, and sets up per-slice/per-step `/grill-me` + selective end-of-slice audits |
+| **6. Scope & Non-Goals** | Keeps `docs/specs/<change>/tasks.md` vertical slices small (100–300 LOC) under WIP=1 closure |
+| **7. First Step** | Triggers Phase 1 clarification before specs, and enforces per-slice/per-step alignment (e.g., `/grill-me`), skipped-task reminders, hand-off confirmations, and selective end-of-slice audits |
+
+> **Tips (Works Across Any AI IDE or Model):**
+> - Short hand-offs like *"ok continue"* or *"do it"* will intentionally pause to remind you of any blocked/skipped slices and run an interactive clarification check (e.g., `/grill-me`) with alternatives and downstream consequences before executing.
+> - When slices or tasks are disjoint (non-overlapping files/state), the agent will suggest parallel execution (e.g., `/teamwork`, `/swarm`, or parallel subagents/worktrees).
+> - Gotchas are logged in `docs/solutions/` as slices close, and the agent will recommend compacting or resetting context (e.g., `/compact` or a fresh session referencing `tasks.md`) every **2–3 slices** to keep quality consistent on long builds.
